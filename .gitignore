@@ -1,0 +1,15 @@
+# Secrets and local overrides
+.env
+*.local.*
+*.secret*
+*.pfx
+*.pem
+*.rdp
+
+# Editors and tools
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+.DS_Store
