@@ -2,13 +2,15 @@
 
 # APL-1008 Active Directory Lab on Azure - Build It with PowerShell
 
+> The exercises come from the official Microsoft Learning repository [AZ-1008 Administer Active Directory Domain Services](https://github.com/MicrosoftLearning/AZ-1008-Administer-Active-Directory-Domain-Services). This repository is the **Azure edition** of that lab, for people who do not have a Hyper-V host.
+
 Build the practice environment for the Microsoft Applied Skills
 [APL-1008: Administer Active Directory Domain Services](https://learn.microsoft.com/credentials/applied-skills/administer-active-directory-domain-services/)
 in **Azure** instead of local Hyper-V, with the Azure CLI run from PowerShell.
 
 The lab mirrors the official Microsoft Learn `LAB_01` (domain `tailwindtraders.internal`, one domain controller, one member server), with the few changes Azure requires. Once the infrastructure is up, you practise every exam task **by hand**.
 
-> Infrastructure only. No script in this repository promotes a domain controller, joins a computer to a domain or performs any exam task. That is your job: see the [round 2 checklist](docs/apl1008-lab-checklist.md).
+> Infrastructure only. No script in this repository promotes a domain controller, joins a computer to a domain or performs any exam task. That is your job: see the [checklist](docs/apl1008-lab-checklist.md), which maps the official LAB_01 to LAB_05 to this Azure lab.
 
 ## Contents
 
@@ -16,7 +18,7 @@ The lab mirrors the official Microsoft Learn `LAB_01` (domain `tailwindtraders.i
 | --- | --- |
 | [`scripts/deploy-lab-cli.ps1`](scripts/deploy-lab-cli.ps1) | Round 1: deploys the network, the NSG and both VMs |
 | [`scripts/cleanup-lab.ps1`](scripts/cleanup-lab.ps1) | Deletes the lab resource group, after a typed confirmation |
-| [`docs/apl1008-lab-checklist.md`](docs/apl1008-lab-checklist.md) | Round 2: manual tasks to practise, as a checklist |
+| [`docs/apl1008-lab-checklist.md`](docs/apl1008-lab-checklist.md) | Round 2: official LAB_01 to LAB_05 as a checklist, with the Azure adaptation of each lab |
 
 ## Prerequisites
 
@@ -142,13 +144,14 @@ How to keep it low:
 | --- | --- |
 | Azure rejects `Administrator` as admin user name | The lab uses `labadmin`. Where the official lab says `Administrator`, use `labadmin` (after promotion: `TAILWINDTRADERS\labadmin`) |
 | Static IP set inside Windows | Never change the network adapter settings in the guest OS. Private IPs and DNS servers are set on the Azure NIC; a wrong guest setting can cut you off from the VM |
-| `8.8.8.8` as secondary DNS on MBR1 | Do not add a public resolver to a domain member: it breaks domain name resolution at random. MBR1 uses `10.10.10.10` only, and DC1 forwards external names (DNS forwarder, round 2) |
+| `8.8.8.8` as secondary DNS on MBR1 | Do not add a public resolver to a domain member: it breaks domain name resolution at random. MBR1 uses `10.10.10.10` only. DC1 resolves external names (root hints by default, or a DNS forwarder to 168.63.129.16) |
 | DC1 pointing to itself before promotion | DC1 keeps Azure DNS until it is a DNS server. Set its NIC DNS to `10.10.10.10` after promotion, then restart it (checklist step) |
-| Functional levels | Promote DC1 at **Windows Server 2012 R2**, then raise the **domain** level first, then the **forest** level, to Windows Server 2016 |
+| Functional levels (extra practice) | The official lab keeps the default levels. To practise raising them, promote DC1 at **Windows Server 2012 R2**, then raise the **domain** level first, then the **forest** level, to Windows Server 2016 |
 | Windows Server 2025 image | Do not use it for this lab: a Windows Server 2025 domain controller cannot run at the 2012 R2 functional level, and new forests start at 2016 minimum ([source](https://learn.microsoft.com/windows-server/identity/ad-ds/active-directory-functional-levels)) |
 | Image version deprecation | Each Windows Server 2022 marketplace version gets a deprecation date (in December 2026 the latest version was scheduled for 2027-02-01). The script checks the image and warns. If deployment fails, list versions with `az vm image list-skus -l westeurope -p MicrosoftWindowsServer -f WindowsServer -o table` |
 | Auto-shutdown time zone | `az vm auto-shutdown --time` is UTC. Adjust `-ShutdownTimeUtc` for your time zone and daylight saving time |
 | Auto-shutdown not visible in a portal CSV export | The schedules are hidden resources of type `Microsoft.DevTestLab/schedules`. List them with `az resource list -g rg-apl1008-lab --resource-type Microsoft.DevTestLab/schedules -o table` |
+| LAB_05 "Restrict NTLM: Deny all" on the domain controllers | May block RDP by IP address from your non-domain workstation (risk not yet verified). Do it last, audit first, and keep the Run Command recovery path from the [checklist](docs/apl1008-lab-checklist.md#lab_05---configure-security-settings) at hand |
 | Password on the command line | The script reads it as a secure string, but `az vm create` receives it as an argument, visible in the local process list while it runs. Acceptable for a disposable lab, not for production |
 
 ## What has been tested
